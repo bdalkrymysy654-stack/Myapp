@@ -1,19 +1,27 @@
-[app]
-title = FirstApp
-package.name = firstapp
-package.domain = org.example
-source.dir = .
-source.include_exts = py,png,jpg,kv
-version = 0.1
-requirements = python3,kivy
-orientation = portrait
-fullscreen = 0
-android.api = 34
-android.minapi = 21
-android.build_tools_version = 34.0.0
-android.archs = arm64-v8a
-android.accept_sdk_license = True
+name: Build APK
+on: [push, workflow_dispatch]
 
-[buildozer]
-log_level = 2
-warn_on_root = 1
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: kivy/buildozer:latest
+      options: --user root
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Update Buildozer and SDK Tools
+        run: |
+          pip install --upgrade buildozer python-for-android
+          yes | sdkmanager "build-tools;34.0.0" "platforms;android-34" || true
+
+      - name: Build APK
+        run: |
+          git config --global --add safe.directory $GITHUB_WORKSPACE
+          yes | buildozer -v android debug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: my-apk
+          path: bin/*.apk
