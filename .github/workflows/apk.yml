@@ -4,24 +4,21 @@ on: [push, workflow_dispatch]
 jobs:
   build:
     runs-on: ubuntu-latest
-    container:
-      image: kivy/buildozer:latest
-      options: --user root
     steps:
       - uses: actions/checkout@v4
 
-      - name: Setup Android SDK Build-Tools
+      - name: Install system dependencies
         run: |
-          SDK_DIR="/github/home/.buildozer/android/platform/android-sdk"
-          mkdir -p "$SDK_DIR"
-          if [ -d "/home/user/.buildozer/android/platform/android-sdk" ]; then
-            cp -rn /home/user/.buildozer/android/platform/android-sdk/* "$SDK_DIR/" || true
-          fi
-          yes | "$SDK_DIR/tools/bin/sdkmanager" --sdk_root="$SDK_DIR" "build-tools;34.0.0" "platforms;android-34" || true
+          sudo apt-get update
+          sudo apt-get install -y python3-pip build-essential git zip unzip openjdk-17-jdk autoconf libtool pkg-config zlib1g-dev libncurses-dev cmake libffi-dev libssl-dev automake
+
+      - name: Install Buildozer
+        run: |
+          pip install --user --upgrade buildozer cython==0.29.36 virtualenv
 
       - name: Build APK
         run: |
-          git config --global --add safe.directory $GITHUB_WORKSPACE
+          export PATH=$PATH:~/.local/bin
           yes | buildozer -v android debug
 
       - name: Upload APK
