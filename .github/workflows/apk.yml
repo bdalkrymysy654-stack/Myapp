@@ -10,10 +10,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Update Buildozer and SDK Tools
+      - name: Setup Android SDK Build-Tools
         run: |
-          pip install --upgrade buildozer python-for-android
-          yes | sdkmanager "build-tools;34.0.0" "platforms;android-34" || true
+          SDK_DIR="/github/home/.buildozer/android/platform/android-sdk"
+          mkdir -p "$SDK_DIR"
+          if [ -d "/home/user/.buildozer/android/platform/android-sdk" ]; then
+            cp -rn /home/user/.buildozer/android/platform/android-sdk/* "$SDK_DIR/" || true
+          fi
+          yes | "$SDK_DIR/tools/bin/sdkmanager" --sdk_root="$SDK_DIR" "build-tools;34.0.0" "platforms;android-34" || true
 
       - name: Build APK
         run: |
